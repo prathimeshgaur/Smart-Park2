@@ -1,0 +1,1067 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParkEase AI - Smart Parking</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#eef3f9;color:#17202a;min-height:100vh}
+header{background:linear-gradient(135deg,#182848,#405d92);color:white;padding:22px}
+.header-inner{max-width:1150px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:27px}
+header p{margin-top:6px;opacity:.85}
+button{cursor:pointer;border:0;border-radius:9px;padding:12px 16px;font-weight:bold;background:#182848;color:white}
+button:hover{opacity:.85}
+.theme{background:#405d92;border:1px solid white}
+nav{max-width:1150px;margin:16px auto;display:flex;gap:6px;background:white;padding:8px;border-radius:12px;overflow-x:auto;box-shadow:0 4px 15px #0000000b}
+nav button{flex:1;white-space:nowrap;background:transparent;color:#475569}
+nav button.active{background:#182848;color:white}
+.container{max-width:1150px;margin:auto;padding:10px 16px 40px}
+.section{display:none}
+.section.active{display:block}
+.card{background:white;padding:20px;border-radius:16px;margin-bottom:18px;box-shadow:0 5px 20px #0000000d;border:1px solid #e8edf4}
+.card h2{color:#182848;margin-bottom:15px}
+.assistant{background:linear-gradient(135deg,#182848,#405d92);color:white}
+.assistant h2{color:white}
+.form-row{display:flex;gap:12px;flex-wrap:wrap}
+.form-group{flex:1;min-width:150px}
+label{display:block;font-weight:bold;margin-bottom:7px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#17202a;font-size:15px}
+input:focus,select:focus{outline:2px solid #93c5fd}
+.btn-green{background:#16834a}
+.btn-red{background:#d93636}
+.btn-blue{background:#2563eb}
+.btn-gray{background:#64748b}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:white;padding:18px;border-radius:13px;box-shadow:0 4px 15px #0000000d}
+.stat strong{display:block;font-size:25px;margin-top:8px;color:#182848}
+.stat small{color:#64748b}
+.parking-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.slot{padding:15px;border-radius:13px;min-height:125px;border:2px solid;cursor:pointer}
+.slot.available{background:#ecfdf3;border-color:#86d7a5}
+.slot.occupied{background:#fff0f0;border-color:#e99b9b}
+.slot.disabled{background:#e2e8f0;border-color:#94a3b8;cursor:not-allowed}
+.slot h3{margin-bottom:8px}
+.slot p{font-size:13px;margin:5px 0}
+.badge{display:inline-block;padding:5px 8px;border-radius:15px;background:#dbeafe;color:#1d4ed8;font-size:11px;margin:3px 2px}
+.recommendation{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px;margin-top:15px;color:#17202a}
+.recommendation p{margin:7px 0}
+.ticket{border:2px dashed #64748b;padding:18px;border-radius:12px}
+.ticket-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd;gap:10px}
+.history-item{padding:14px;background:#f1f5f9;border-radius:10px;margin:10px 0}
+.admin-slot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#f1f5f9;border-radius:10px;margin:8px 0}
+.toast{position:fixed;bottom:18px;right:15px;background:#182848;color:white;padding:14px;border-radius:10px;display:none;z-index:99;max-width:90%}
+#aiChat{max-height:280px;overflow-y:auto;padding:10px;background:#f1f5f9;border-radius:10px;margin:12px 0}
+.chat-msg{padding:11px;margin:7px 0;border-radius:10px;background:white;line-height:1.5}
+.chat-msg.user{background:#dbeafe;text-align:right}
+.empty{text-align:center;padding:20px;color:#64748b}
+.hidden{display:none!important}
+body.dark{background:#0f172a;color:#e2e8f0}
+body.dark nav,body.dark .card,body.dark .stat{background:#1e293b;color:#e2e8f0;border-color:#334155}
+body.dark .card h2,body.dark .stat strong{color:#e2e8f0}
+body.dark input,body.dark select{background:#0f172a;color:white;border-color:#475569}
+body.dark .slot.available{background:#143629;color:white}
+body.dark .slot.occupied{background:#451f28;color:white}
+body.dark .slot.disabled{background:#273449;color:white}
+body.dark .recommendation{background:#243650;color:white;border-color:#3b5578}
+body.dark .history-item,body.dark .admin-slot,body.dark #aiChat{background:#273449;color:white}
+body.dark .chat-msg{background:#334155;color:white}
+body.dark .chat-msg.user{background:#1e3a5f}
+body.dark .ticket{color:white}
+body.dark .ticket-row{border-color:#475569}
+body.dark .stat small{color:#cbd5e1}
+@media(max-width:700px){
+ .parking-grid{grid-template-columns:repeat(2,1fr)}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ nav button{font-size:11px;padding:10px}
+ header h1{font-size:22px}
+}
+@media(max-width:400px){
+ .parking-grid{gap:8px}
+ .slot{padding:10px}
+ .ticket-row{flex-direction:column;gap:5px}
+ .card{padding:15px}
+}
+@media print{
+ body *{visibility:hidden}
+ #digitalTicket,#digitalTicket *{visibility:visible}
+ #digitalTicket{position:absolute;top:0;left:0;width:100%;box-shadow:none}
+ .no-print{display:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="header-inner">
+<div>
+<h1>🚗 ParkEase AI</h1>
+<p>Intelligent Smart Parking Management System</p>
+</div>
+<button class="theme" onclick="toggleTheme()" id="themeBtn">🌙 Dark Mode</button>
+</div>
+</header>
+
+<nav>
+<button class="active" onclick="showSection('user',this)">👤 User</button>
+<button onclick="showSection('history',this)">📜 History</button>
+<button onclick="showSection('find',this)">🔎 Find Vehicle</button>
+<button onclick="showSection('admin',this)">⚙️ Admin</button>
+</nav>
+
+<div class="container">
+
+<!-- USER SECTION -->
+<section id="user" class="section active">
+
+<div class="card assistant">
+<h2>🤖 AI Smart Parking Assistant</h2>
+<p style="margin-bottom:15px">Find the most suitable parking slot according to your requirements.</p>
+
+<div class="form-row">
+<div class="form-group">
+<label>Vehicle Type</label>
+<select id="vehicleType">
+<option>Car</option>
+<option>Bike</option>
+<option>EV</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Special Requirement</label>
+<select id="requirement">
+<option value="none">None</option>
+<option value="accessible">Accessible</option>
+<option value="charging">Charging</option>
+</select>
+</div>
+</div>
+
+<br>
+<button class="btn-blue" onclick="findBestSlot()">✨ Find Best Slot</button>
+<div id="recommendation"></div>
+</div>
+
+<div class="card">
+<h2>🅿️ Live Parking Layout</h2>
+
+<div class="form-row">
+<div class="form-group">
+<label>Filter Vehicle</label>
+<select id="filterVehicle" onchange="renderSlots()">
+<option>All</option>
+<option>Car</option>
+<option>Bike</option>
+<option>EV</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Filter Requirement</label>
+<select id="filterReq" onchange="renderSlots()">
+<option value="none">All</option>
+<option value="accessible">Accessible</option>
+<option value="charging">Charging</option>
+</select>
+</div>
+</div>
+
+<br>
+<div class="parking-grid" id="parkingGrid"></div>
+</div>
+
+<!-- SELECTED SLOT -->
+<div class="card" id="selectedCard" hidden>
+<h2>📍 Selected Parking Slot</h2>
+<div id="selectedInfo"></div>
+<br>
+<label>Vehicle Number</label>
+<input id="vehicleNumber" placeholder="UP81AB1234" maxlength="10" autocomplete="off">
+<br><br>
+<button class="btn-green" onclick="reserve()">Reserve Slot</button>
+</div>
+
+<!-- RESERVATION -->
+<div class="card" id="reservationCard" hidden>
+<h2>🎫 Active Reservation</h2>
+<div id="reservationInfo"></div>
+<br>
+<button class="btn-green" onclick="startParking()">🚗 Start Parking</button>
+<button class="btn-red" onclick="cancelReservation()">Cancel</button>
+</div>
+
+<!-- CURRENT PARKING -->
+<div class="card" id="parkingCard" hidden>
+<h2>🚗 Current Parking</h2>
+<div id="parkingInfo"></div>
+<br>
+<button class="btn-red" onclick="exitParking()">🏁 Exit Parking</button>
+</div>
+
+<!-- DIGITAL TICKET -->
+<div class="card" id="digitalTicket" hidden>
+<div class="ticket">
+<h2>🎫 ParkEase Digital Ticket</h2>
+<p id="ticketNumber"></p>
+<div id="ticketDetails"></div>
+<br>
+<button onclick="window.print()" class="btn-blue no-print">🖨️ Print Ticket</button>
+</div>
+</div>
+
+<!-- RATES -->
+<div class="card">
+<h2>💰 Parking Rates</h2>
+<div id="ratesDisplay"></div>
+</div>
+
+<!-- CHATBOT -->
+<div class="card">
+<h2>💬 ParkEase AI Chatbot</h2>
+<p>Ask me about parking slots, prices and availability!</p>
+
+<div id="aiChat">
+<div class="chat-msg">🤖 Hello! I am ParkEase AI. How can I help you today?</div>
+</div>
+
+<div class="form-row">
+<div class="form-group">
+<input id="chatInput" placeholder="Ask something..." onkeydown="if(event.key==='Enter')sendChat()">
+</div>
+<button onclick="sendChat()" class="btn-blue">Send</button>
+</div>
+</div>
+
+</section>
+
+<!-- HISTORY SECTION -->
+<section id="history" class="section">
+<div class="card">
+<h2>📜 Parking History</h2>
+<div id="historyList"></div>
+<br>
+<button class="btn-red" onclick="clearHistory()">Clear History</button>
+</div>
+</section>
+
+<!-- FIND VEHICLE SECTION -->
+<section id="find" class="section">
+<div class="card">
+<h2>🔎 Find My Vehicle</h2>
+<p style="margin-bottom:15px">Enter your vehicle number to find its parking details.</p>
+<label>Vehicle Number</label>
+<input id="findInput" placeholder="UP81AB1234" maxlength="10">
+<br><br>
+<button class="btn-blue" onclick="findVehicle()">Find Vehicle</button>
+<div id="findResult"></div>
+</div>
+</section>
+
+<!-- ADMIN SECTION -->
+<section id="admin" class="section">
+
+<div class="card" id="adminLogin">
+<h2>🔐 Admin Login</h2>
+<label>Admin PIN</label>
+<input id="adminPin" type="password" placeholder="Enter Admin PIN">
+<br><br>
+<button onclick="loginAdmin()">Login</button>
+<p id="loginError" style="color:red;margin-top:10px"></p>
+</div>
+
+<div id="adminPanel" hidden>
+
+<div class="stats">
+<div class="stat">
+<small>Total Slots</small>
+<strong id="totalSlots">0</strong>
+</div>
+<div class="stat">
+<small>Available</small>
+<strong id="availableSlots">0</strong>
+</div>
+<div class="stat">
+<small>Occupied</small>
+<strong id="occupiedSlots">0</strong>
+</div>
+<div class="stat">
+<small>Revenue</small>
+<strong id="revenue">₹0</strong>
+</div>
+</div>
+
+<div class="card">
+<h2>➕ Add Parking Slot</h2>
+
+<label>Slot ID</label>
+<input id="newId" placeholder="B1">
+<br><br>
+
+<label>Vehicle Type</label>
+<select id="newType">
+<option>Car</option>
+<option>Bike</option>
+<option>EV</option>
+</select>
+<br><br>
+
+<label>Distance (meters)</label>
+<input id="newDistance" type="number" min="1" placeholder="15">
+<br><br>
+
+<label>Special Feature</label>
+<select id="newFeature">
+<option value="none">Normal</option>
+<option value="accessible">Accessible</option>
+<option value="charging">Charging</option>
+</select>
+<br><br>
+
+<button class="btn-green" onclick="addSlot()">Add Slot</button>
+</div>
+
+<div class="card">
+<h2>💵 Manage Parking Rates</h2>
+
+<label>Car Rate / Hour (₹)</label>
+<input type="number" id="rateCar" min="0">
+
+<label>Bike Rate / Hour (₹)</label>
+<input type="number" id="rateBike" min="0">
+
+<label>EV Rate / Hour (₹)</label>
+<input type="number" id="rateEV" min="0">
+
+<br><br>
+<button class="btn-green" onclick="saveRates()">Save Rates</button>
+</div>
+
+<div class="card">
+<h2>⚙️ Manage Parking Slots</h2>
+<div id="adminSlots"></div>
+</div>
+
+<button class="btn-red" onclick="logoutAdmin()">Logout Admin</button>
+</div>
+
+</section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+
+/* STORAGE */
+
+function getData(key,defaultValue){
+try{
+let value=localStorage.getItem(key);
+return value===null?defaultValue:JSON.parse(value);
+}catch(e){return defaultValue}
+}
+
+let slots=getData("peSlots",null);
+let rates=getData("peRates",{Car:50,Bike:30,EV:70});
+let history=getData("peHistory",[]);
+let session=getData("peSession",null);
+let revenue=getData("peRevenue",0);
+let selected=null;
+let adminLoggedIn=false;
+
+if(!slots){
+slots=[];
+
+for(let i=1;i<=10;i++){
+slots.push({
+id:"A"+i,type:"Car",distance:i*3+5,
+status:"available",accessible:i===1,
+charging:false,disabled:false
+});
+}
+
+for(let i=11;i<=16;i++){
+slots.push({
+id:"A"+i,type:"Bike",distance:(i-10)*3+5,
+status:"available",accessible:i===11,
+charging:false,disabled:false
+});
+}
+
+for(let i=17;i<=20;i++){
+slots.push({
+id:"A"+i,type:"EV",distance:(i-16)*3+5,
+status:"available",accessible:false,
+charging:true,disabled:false
+});
+}
+saveSlots();
+}
+
+/* SAFE TEXT */
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+/* SAVE DATA */
+
+function saveSlots(){
+localStorage.setItem("peSlots",JSON.stringify(slots));
+}
+
+function persist(){
+localStorage.setItem("peRates",JSON.stringify(rates));
+localStorage.setItem("peHistory",JSON.stringify(history));
+localStorage.setItem("peSession",JSON.stringify(session));
+localStorage.setItem("peRevenue",JSON.stringify(revenue));
+}
+
+/* NOTIFICATION */
+
+function notify(message){
+let t=document.getElementById("toast");
+t.textContent=message;
+t.style.display="block";
+clearTimeout(window.toastTimer);
+window.toastTimer=setTimeout(()=>t.style.display="none",2500);
+}
+
+/* DARK MODE */
+
+function toggleTheme(){
+let dark=document.body.classList.toggle("dark");
+localStorage.setItem("peDark",dark?"true":"false");
+document.getElementById("themeBtn").textContent=
+dark?"☀️ Light Mode":"🌙 Dark Mode";
+}
+
+if(getData("peDark",false)){
+document.body.classList.add("dark");
+document.getElementById("themeBtn").textContent="☀️ Light Mode";
+}
+
+/* NAVIGATION */
+
+function showSection(id,button){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+
+if(id==="history")renderHistory();
+if(id==="admin"&&adminLoggedIn)renderAdmin();
+}
+
+/* VEHICLE VALIDATION */
+
+function validNumber(number){
+return /^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/.test(number);
+}
+
+/* PARKING GRID */
+
+function renderSlots(){
+let grid=document.getElementById("parkingGrid");
+grid.innerHTML="";
+
+let vehicle=document.getElementById("filterVehicle").value;
+let req=document.getElementById("filterReq").value;
+
+let filtered=slots.filter(s=>{
+if(vehicle!=="All"&&s.type!==vehicle)return false;
+if(req==="accessible"&&!s.accessible)return false;
+if(req==="charging"&&!s.charging)return false;
+return true;
+});
+
+if(filtered.length===0){
+grid.innerHTML='<div class="empty">No matching slots found.</div>';
+return;
+}
+
+filtered.forEach(s=>{
+let d=document.createElement("div");
+d.className="slot "+s.status+(s.disabled?" disabled":"");
+
+let feature="";
+if(s.accessible)feature+='<span class="badge">♿ Accessible</span>';
+if(s.charging)feature+='<span class="badge">⚡ Charging</span>';
+
+d.innerHTML=`
+<h3>${escapeHTML(s.id)}</h3>
+<p>🚗 ${escapeHTML(s.type)}</p>
+<p>📍 ${Number(s.distance)} m</p>
+<p>${s.disabled?"Disabled":escapeHTML(s.status)}</p>
+${feature}
+`;
+
+if(s.status==="available"&&!s.disabled){
+d.onclick=()=>selectSlot(s.id);
+}
+
+grid.appendChild(d);
+});
+}
+
+/* SELECT SLOT */
+
+function selectSlot(id){
+if(session){
+notify("Finish your current parking first.");
+return;
+}
+
+selected=slots.find(s=>s.id===id);
+
+if(!selected||selected.status!=="available"||selected.disabled){
+notify("This slot is not available.");
+return;
+}
+
+document.getElementById("selectedCard").hidden=false;
+
+document.getElementById("selectedInfo").innerHTML=`
+<h3>${escapeHTML(selected.id)}</h3>
+<p>Vehicle: ${escapeHTML(selected.type)}</p>
+<p>Distance: ${Number(selected.distance)} meters</p>
+<p>Rate: ₹${rates[selected.type]}/hour</p>
+`;
+
+document.getElementById("vehicleNumber").value="";
+document.getElementById("selectedCard").scrollIntoView({behavior:"smooth"});
+}
+
+/* AI SMART RECOMMENDATION */
+
+function findBestSlot(){
+
+let vehicle=document.getElementById("vehicleType").value;
+let req=document.getElementById("requirement").value;
+
+let candidates=slots.filter(s=>
+s.type===vehicle&&
+s.status==="available"&&
+!s.disabled&&
+(req==="none"||(req==="accessible"?s.accessible:s.charging))
+);
+
+candidates.sort((a,b)=>Number(a.distance)-Number(b.distance));
+
+let box=document.getElementById("recommendation");
+
+if(candidates.length===0){
+box.innerHTML='<div class="recommendation">❌ No suitable parking slot available. Try another requirement.</div>';
+return;
+}
+
+let best=candidates[0];
+
+let explanation=req==="accessible"?
+"Selected because it meets your accessibility requirement and has the shortest distance.":
+req==="charging"?
+"Selected because it provides EV charging and has the shortest distance.":
+"Selected because it is available, matches your vehicle and has the shortest distance.";
+
+box.innerHTML=`
+<div class="recommendation">
+<h3>✨ AI Recommended Slot</h3>
+<p><b>Slot:</b> ${escapeHTML(best.id)}</p>
+<p><b>Vehicle:</b> ${escapeHTML(best.type)}</p>
+<p><b>Distance:</b> ${Number(best.distance)} meters</p>
+<p><b>Rate:</b> ₹${rates[best.type]}/hour</p>
+<p><b>AI Analysis:</b> ${explanation}</p>
+<br>
+<button class="btn-green" onclick="selectSlot('${escapeHTML(best.id)}')">Select Recommended Slot</button>
+</div>
+`;
+}
+
+/* RESERVATION */
+
+function reserve(){
+
+if(session){
+notify("You already have an active reservation.");
+return;
+}
+
+if(!selected){
+notify("Please select a slot.");
+return;
+}
+
+let number=document.getElementById("vehicleNumber").value.trim().toUpperCase();
+
+if(!validNumber(number)){
+notify("Enter a valid vehicle number.");
+return;
+}
+
+let slot=slots.find(s=>s.id===selected.id);
+
+if(!slot||slot.status!=="available"||slot.disabled){
+notify("Slot is no longer available.");
+renderAll();
+return;
+}
+
+session={
+slot:slot.id,
+type:slot.type,
+number:number,
+status:"reserved",
+start:null
+};
+
+slot.status="occupied";
+selected=null;
+
+saveSlots();
+persist();
+renderAll();
+
+document.getElementById("selectedCard").hidden=true;
+notify("Slot reserved successfully!");
+}
+
+/* START PARKING */
+
+function startParking(){
+if(!session||session.status!=="reserved")return;
+
+session.status="parked";
+session.start=Date.now();
+
+persist();
+renderAll();
+notify("Parking started successfully!");
+}
+
+/* CANCEL */
+
+function cancelReservation(){
+
+if(!session||session.status!=="reserved")return;
+
+let slot=slots.find(s=>s.id===session.slot);
+
+if(slot)slot.status="available";
+
+session=null;
+saveSlots();
+persist();
+renderAll();
+
+notify("Reservation cancelled.");
+}
+
+/* EXIT PARKING */
+
+function exitParking(){
+
+if(!session||session.status!=="parked")return;
+
+let elapsed=(Date.now()-session.start)/3600000;
+let hours=Math.max(1,Math.ceil(elapsed));
+let amount=hours*Number(rates[session.type]);
+
+let ticket="PE"+Date.now().toString().slice(-8);
+
+let record={
+...session,
+end:Date.now(),
+hours:hours,
+amount:amount,
+ticket:ticket
+};
+
+history.unshift(record);
+revenue+=amount;
+
+let slot=slots.find(s=>s.id===session.slot);
+if(slot)slot.status="available";
+
+session=null;
+saveSlots();
+persist();
+renderAll();
+
+document.getElementById("digitalTicket").hidden=false;
+document.getElementById("ticketNumber").textContent="Ticket: "+ticket;
+
+document.getElementById("ticketDetails").innerHTML=`
+<div class="ticket-row"><b>Vehicle Number</b><span>${escapeHTML(record.number)}</span></div>
+<div class="ticket-row"><b>Parking Slot</b><span>${escapeHTML(record.slot)}</span></div>
+<div class="ticket-row"><b>Vehicle Type</b><span>${escapeHTML(record.type)}</span></div>
+<div class="ticket-row"><b>Duration</b><span>${hours} hour(s)</span></div>
+<div class="ticket-row"><b>Total Amount</b><span>₹${amount}</span></div>
+<div class="ticket-row"><b>Date</b><span>${new Date().toLocaleString()}</span></div>
+`;
+
+document.getElementById("digitalTicket").scrollIntoView({behavior:"smooth"});
+notify("Parking completed. Amount: ₹"+amount);
+}
+
+/* RATES */
+
+function renderRates(){
+document.getElementById("ratesDisplay").innerHTML=`
+<p>🚗 Car: ₹${Number(rates.Car)}/hour</p>
+<p>🏍️ Bike: ₹${Number(rates.Bike)}/hour</p>
+<p>⚡ EV: ₹${Number(rates.EV)}/hour</p>
+`;
+}
+
+function saveRates(){
+
+let car=Number(document.getElementById("rateCar").value);
+let bike=Number(document.getElementById("rateBike").value);
+let ev=Number(document.getElementById("rateEV").value);
+
+if([car,bike,ev].some(x=>!Number.isFinite(x)||x<0)){
+notify("Enter valid parking rates.");
+return;
+}
+
+rates={Car:car,Bike:bike,EV:ev};
+
+persist();
+renderAll();
+notify("Parking rates updated!");
+}
+
+/* HISTORY */
+
+function renderHistory(){
+
+let box=document.getElementById("historyList");
+
+if(history.length===0){
+box.innerHTML='<div class="empty">No parking history available.</div>';
+return;
+}
+
+box.innerHTML=history.map(h=>`
+<div class="history-item">
+<b>🚗 ${escapeHTML(h.number)}</b>
+<p>Slot: ${escapeHTML(h.slot)}</p>
+<p>Vehicle: ${escapeHTML(h.type)}</p>
+<p>Duration: ${Number(h.hours)} hour(s)</p>
+<p>Amount: ₹${Number(h.amount)}</p>
+<p>Ticket: ${escapeHTML(h.ticket)}</p>
+<p>Date: ${new Date(h.end).toLocaleString()}</p>
+</div>
+`).join("");
+}
+
+function clearHistory(){
+
+if(!confirm("Are you sure you want to clear history?"))return;
+
+history=[];
+persist();
+renderHistory();
+notify("History cleared.");
+}
+
+/* FIND VEHICLE */
+
+function findVehicle(){
+
+let number=document.getElementById("findInput").value.trim().toUpperCase();
+let box=document.getElementById("findResult");
+
+if(!validNumber(number)){
+box.innerHTML='<div class="recommendation">Please enter a valid vehicle number.</div>';
+return;
+}
+
+let active=session&&session.number===number?session:null;
+let previous=history.filter(h=>h.number===number);
+
+if(active){
+
+box.innerHTML=`
+<div class="recommendation">
+<h3>🚗 Vehicle Found!</h3>
+<p>Vehicle: ${escapeHTML(number)}</p>
+<p>Slot: ${escapeHTML(active.slot)}</p>
+<p>Status: ${escapeHTML(active.status)}</p>
+<p>Type: ${escapeHTML(active.type)}</p>
+</div>`;
+return;
+}
+
+if(previous.length){
+
+let latest=previous[0];
+
+box.innerHTML=`
+<div class="recommendation">
+<h3>Vehicle History Found!</h3>
+<p>Vehicle: ${escapeHTML(number)}</p>
+<p>Last Slot: ${escapeHTML(latest.slot)}</p>
+<p>Last Parking Date: ${new Date(latest.end).toLocaleString()}</p>
+</div>`;
+return;
+}
+
+box.innerHTML='<div class="recommendation">❌ No parking record found for this vehicle.</div>';
+}
+
+/* ADMIN LOGIN */
+
+function loginAdmin(){
+
+let pin=document.getElementById("adminPin").value;
+
+if(pin==="1234"){
+
+adminLoggedIn=true;
+document.getElementById("adminLogin").hidden=true;
+document.getElementById("adminPanel").hidden=false;
+
+renderAdmin();
+notify("Admin login successful!");
+
+}else{
+document.getElementById("loginError").textContent="Incorrect PIN!";
+}
+}
+
+function logoutAdmin(){
+adminLoggedIn=false;
+document.getElementById("adminPanel").hidden=true;
+document.getElementById("adminLogin").hidden=false;
+document.getElementById("adminPin").value="";
+notify("Admin logged out.");
+}
+
+/* ADMIN DASHBOARD */
+
+function renderAdmin(){
+
+let total=slots.length;
+let available=slots.filter(s=>s.status==="available"&&!s.disabled).length;
+let occupied=slots.filter(s=>s.status==="occupied").length;
+
+document.getElementById("totalSlots").textContent=total;
+document.getElementById("availableSlots").textContent=available;
+document.getElementById("occupiedSlots").textContent=occupied;
+document.getElementById("revenue").textContent="₹"+revenue;
+
+document.getElementById("rateCar").value=rates.Car;
+document.getElementById("rateBike").value=rates.Bike;
+document.getElementById("rateEV").value=rates.EV;
+
+let box=document.getElementById("adminSlots");
+
+box.innerHTML=slots.map(s=>`
+<div class="admin-slot">
+<div>
+<b>${escapeHTML(s.id)}</b>
+<p>${escapeHTML(s.type)} | ${escapeHTML(s.status)}</p>
+</div>
+<button class="${s.disabled?'btn-green':'btn-red'}"
+onclick="toggleSlot('${escapeHTML(s.id)}')">
+${s.disabled?'Enable':'Disable'}
+</button>
+</div>
+`).join("");
+}
+
+/* ADD SLOT */
+
+function addSlot(){
+
+let id=document.getElementById("newId").value.trim().toUpperCase();
+let type=document.getElementById("newType").value;
+let distance=Number(document.getElementById("newDistance").value);
+let feature=document.getElementById("newFeature").value;
+
+if(!/^[A-Z0-9-]{1,10}$/.test(id)){
+notify("Enter a valid slot ID.");
+return;
+}
+
+if(slots.some(s=>s.id===id)){
+notify("Slot ID already exists.");
+return;
+}
+
+if(!Number.isFinite(distance)||distance<=0){
+notify("Enter a valid distance.");
+return;
+}
+
+slots.push({
+id:id,
+type:type,
+distance:distance,
+status:"available",
+accessible:feature==="accessible",
+charging:feature==="charging",
+disabled:false
+});
+
+saveSlots();
+
+document.getElementById("newId").value="";
+document.getElementById("newDistance").value="";
+
+renderAll();
+notify("New parking slot added!");
+}
+
+/* ENABLE / DISABLE SLOT */
+
+function toggleSlot(id){
+
+let slot=slots.find(s=>s.id===id);
+
+if(!slot)return;
+
+if(slot.status==="occupied"){
+notify("Cannot disable an occupied slot.");
+return;
+}
+
+slot.disabled=!slot.disabled;
+
+saveSlots();
+renderAll();
+
+notify(slot.disabled?"Slot disabled.":"Slot enabled.");
+}
+
+/* AI CHATBOT */
+
+function addChat(message,type){
+
+let box=document.getElementById("aiChat");
+let div=document.createElement("div");
+
+div.className="chat-msg "+(type==="user"?"user":"");
+div.textContent=(type==="user"?"You: ":"🤖 ParkEase AI: ")+message;
+
+box.appendChild(div);
+box.scrollTop=box.scrollHeight;
+}
+
+function getAIResponse(question){
+
+let q=question.toLowerCase();
+
+let available=slots.filter(s=>s.status==="available"&&!s.disabled).length;
+let occupied=slots.filter(s=>s.status==="occupied").length;
+
+if(q.includes("hello")||q.includes("hi")||q.includes("hey")){
+return "Hello! Welcome to ParkEase AI. I can help you find parking slots, check prices and understand the parking system.";
+}
+
+if(q.includes("available")||q.includes("free slot")){
+return "Currently, "+available+" parking slots are available and "+occupied+" are occupied.";
+}
+
+if(q.includes("price")||q.includes("rate")||q.includes("charge")||q.includes("cost")){
+return "Our parking rates are: Car ₹"+rates.Car+"/hour, Bike ₹"+rates.Bike+"/hour and EV ₹"+rates.EV+"/hour.";
+}
+
+if(q.includes("car")){
+let n=slots.filter(s=>s.type==="Car"&&s.status==="available"&&!s.disabled).length;
+return "There are currently "+n+" available car parking slots.";
+}
+
+if(q.includes("bike")){
+let n=slots.filter(s=>s.type==="Bike"&&s.status==="available"&&!s.disabled).length;
+return "There are currently "+n+" available bike parking slots.";
+}
+
+if(q.includes("ev")||q.includes("charging")){
+let n=slots.filter(s=>s.type==="EV"&&s.status==="available"&&!s.disabled).length;
+return "There are "+n+" available EV slots with charging facilities.";
+}
+
+if(q.includes("accessible")){
+let n=slots.filter(s=>s.accessible&&s.status==="available"&&!s.disabled).length;
+return "There are "+n+" available accessible parking slots.";
+}
+
+if(q.includes("nearest")||q.includes("best slot")||q.includes("recommend")){
+let best=slots.filter(s=>s.status==="available"&&!s.disabled).sort((a,b)=>a.distance-b.distance)[0];
+return best?"The nearest available slot is "+best.id+" for "+best.type+", at "+best.distance+" meters.":"Sorry, no parking slots are currently available.";
+}
+
+if(q.includes("history")){
+return "You have "+history.length+" completed parking records. Open the History tab to view them.";
+}
+
+if(q.includes("vehicle")||q.includes("find")){
+return "Open the Find Vehicle tab and enter your registered vehicle number to check its parking information.";
+}
+
+if(q.includes("thank")){
+return "You're welcome! Thank you for using ParkEase AI.";
+}
+
+return "I can help you with available slots, nearest parking, vehicle types, charging facilities, parking prices and parking history. Please ask me about one of these topics.";
+}
+
+function sendChat(){
+
+let input=document.getElementById("chatInput");
+let question=input.value.trim();
+
+if(!question)return;
+
+addChat(question,"user");
+input.value="";
+
+let answer=getAIResponse(question);
+
+setTimeout(()=>addChat(answer,"ai"),300);
+}
+
+/* INITIAL RENDER */
+
+function renderAll(){
+
+renderSlots();
+renderRates();
+
+document.getElementById("reservationCard").hidden=
+!session||session.status!=="reserved";
+
+document.getElementById("parkingCard").hidden=
+!session||session.status!=="parked";
+
+if(session){
+
+let info=`
+<p><b>Vehicle:</b> ${escapeHTML(session.number)}</p>
+<p><b>Slot:</b> ${escapeHTML(session.slot)}</p>
+<p><b>Type:</b> ${escapeHTML(session.type)}</p>
+`;
+
+document.getElementById("reservationInfo").innerHTML=info;
+document.getElementById("parkingInfo").innerHTML=
+info+(session.start?
+"<p><b>Started:</b> "+new Date(session.start).toLocaleString()+"</p>":"");
+}
+
+if(adminLoggedIn)renderAdmin();
+}
+
+renderAll();
+
+</script>
+</body>
+</html>
